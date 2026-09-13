@@ -1,0 +1,228 @@
+# Intent taxonomy for the Tesco support corpus.
+#
+# Derived from reports/intent_discovery.md (KMeans over TF-IDF on 16,586 opening
+# messages), not invented upfront. Two things that map forced:
+#
+# 1. Clusters 2/12/13/14/17 are all "the thing I bought was wrong/bad" split
+#    apart by vocabulary (food words vs. "bought today" vs. "just opened").
+#    That is one intent, so they are merged into product_quality.
+#
+# 2. Clusters 6/19 contain both praise and complaints side by side, and cluster
+#    18 is about *repetition* ("2nd time", "3rd time") rather than topic. So
+#    sentiment and repetition are NOT intents — they cut across all of them and
+#    feed the escalation policy instead. Making "complaint" a sibling of
+#    "delivery_problem" would have been the obvious mistake here.
+#
+# Labelling rule for the ambiguous cases: label by what the customer is ASKING
+# FOR, not by the underlying cause. A mouldy sandwich with "I want my money
+# back" is refund_request; the same sandwich with no ask is product_quality.
+# Single label only — see DECISIONS.md #4.
+
+version: 1
+brand: Tesco
+labels_in_priority_order:
+  - refund_request
+  - delivery_problem
+  - product_quality
+  - payment_billing
+  - stock_availability
+  - online_order_problem
+  - clubcard_loyalty
+  - store_service
+  - product_information
+  - feedback_praise
+  - other
+
+labels:
+
+  refund_request:
+    description: >
+      Customer explicitly asks for money back, compensation, or a voucher to
+      make up for something.
+    include:
+      - "can I get a refund"
+      - "I want my money back"
+      - "how do I claim compensation"
+      - asking to be reimbursed for a charge
+    exclude:
+      - describing a fault without asking for money (-> product_quality)
+      - asking how long a refund takes to clear (-> payment_billing)
+    examples:
+      - "What am I supposed to do with the pure flow breathable nest I bought from you? Refund?"
+      - "Can I have my money back for this please, it's inedible"
+
+  delivery_problem:
+    description: >
+      Something is wrong with a delivery that was placed — late, missing, sent
+      to the wrong place, driver conduct, or substitutions.
+    include:
+      - "my delivery hasn't arrived"
+      - "where is my order"
+      - "the driver parked across my drive"
+      - "I was given a substitution I didn't want"
+      - "only 5 of 6 bottles were delivered"
+    exclude:
+      - can't book a slot at all (-> online_order_problem)
+      - asking whether an order has been dispatched yet (-> online_order_problem)
+    examples:
+      - "my delivery should have arrived at the Northwich store last Wednesday, tracking says delivered to wrong store please advise"
+      - "Errrrrrrm I ordered my food shopping to be delivered between 6-10pm. Still not arrived."
+      - "Of the ten substitute items? Water. Sparkling was substituted for still."
+
+  product_quality:
+    description: >
+      An item bought in store or online is faulty, spoiled, contaminated,
+      damaged, out of date, or not what it claimed to be. Includes the wrapped
+      surprise cases (mould, insects, bones, foreign objects).
+    include:
+      - "found mould on the grapes"
+      - "there's a bone in the chicken dippers"
+      - "this went out of date the day after I bought it"
+      - "there was a piece of plastic in the soup"
+    exclude:
+      - the item was never received (-> delivery_problem)
+      - asking whether a product is suitable before buying (-> product_information)
+    examples:
+      - "imagine my surprise when slicing my chilli open to find a living caterpillar"
+      - "Just bought this for lunch - no chicken. Not a single piece."
+      - "Three of the five satsumas in the pack just delivered. Two green and one with a rotten hole."
+      - "Nice one, is that a free earwig with every bottle of vegetable oil?!"
+      - "Cheers Tesco for the out of date chocolate"
+
+  payment_billing:
+    description: >
+      Money problems that are not a request for a refund: unexpected or
+      duplicate charges, parking fines from a store, price discrepancies, card
+      or direct debit details, how long a refund takes to land.
+    include:
+      - "I was charged twice for the same shopping"
+      - "I got a £42 fine for forgetting to scan my receipt"
+      - "the price on the shelf said £6.50 but I was charged £7"
+      - "how long until the refund shows on my card"
+      - "I need to change my direct debit details"
+    exclude:
+      - explicitly asking for money back (-> refund_request)
+    examples:
+      - "I was charged twice for the same shopping by one of your stores. They say they can't process a refund locally."
+      - "I returned a faulty laptop yesterday morning and got a refund on my card. How long until the transaction comes through?"
+      - "is this a/c number and sort code genuine for making a credit card payment pls?"
+
+  stock_availability:
+    description: >
+      Pre-purchase: the customer wants to buy something and can't find it.
+      Out of stock, discontinued, not ranged at their store, or a request to
+      start stocking it.
+    include:
+      - "you've stopped selling X"
+      - "sold out everywhere"
+      - "please stock more of X"
+      - "will you restock product ref az721467"
+      - specific product missing from a specific store
+    exclude:
+      - asking about ingredients or dietary suitability (-> product_information)
+      - the item was bought and is bad (-> product_quality)
+    examples:
+      - "saw you were selling dairy free advent calendars this year. All sold out already. Please stock more"
+      - "Every week at Tesco Oxford Retail Park something is out of stock"
+      - "can you please put bags at self service checkouts in your express shops again please."
+
+  online_order_problem:
+    description: >
+      The website, app, or ordering channel itself is failing. Cannot check
+      out, cannot log in, no delivery slots bookable, order amendments not
+      applied, click & collect not ready.
+    include:
+      - "your website doesn't work"
+      - "there are no delivery slots available ever"
+      - "can't check out, keeps saying an error has occurred"
+      - "I amended my order and the new items weren't there"
+      - "where is my click and collect order"
+    exclude:
+      - a delivery that was booked and then went wrong (-> delivery_problem)
+    examples:
+      - "Can't check out online at and need food to arrive tomorrow. Tried different cards, different computers and phones"
+      - "is the website not working or is there really no delivery slots left for Saturday or Sunday"
+      - "I've order click and collect via your direct website but need a friend to collect for me"
+      - "why is the 25% not coming off when you buy 6 or more bottles of wine online"
+
+  clubcard_loyalty:
+    description: >
+      Anything about Clubcard: points, vouchers, the app, boost partners, or
+      gift cards.
+    include:
+      - "my vouchers didn't arrive"
+      - "my Clubcard wouldn't scan"
+      - "how do I use vouchers at Stenaline"
+      - "I can't change the email my vouchers go to"
+    exclude:
+      - a clubcard discount not applying at checkout due to a till fault (-> store_service)
+    examples:
+      - "lost all my discount off shopping vouchers in your Baldock branch today. Are they coded to my account?"
+      - "my clubcard wouldn't scan when I put fuel in my car! Can you help please?"
+      - "I want to change the email address for delivery of Clubcard vouchers but your website doesn't allow it."
+
+  store_service:
+    description: >
+      The in-store experience and the people in it. Staff conduct, queues,
+      self-service tills, cleanliness, opening hours, trolleys, café.
+    include:
+      - "the staff were rude"
+      - "self serve tills are always broken"
+      - "store was filthy"
+      - "you closed early"
+      - "no trolleys outside"
+    exclude:
+      - a specific product being bad (-> product_quality)
+    examples:
+      - "Wood Street is a joke.; empty shelves, staff talking on mobiles, self serve always broken."
+      - "Taunton crap customer service, 1st ignored my call for assistance and went to see another customer who came after me"
+      - "please fix the self service machine in your store at Dog And Topper Public House, Nottingham NG7 1SA. It's not accepting clubcards"
+
+  product_information:
+    description: >
+      A question about a product before buying, or a suggestion about the
+      range. Ingredients, allergens, dietary suitability, where to find it,
+      packaging and environmental questions.
+    include:
+      - "is this vegan"
+      - "does this contain nuts"
+      - "why is this overpackaged"
+      - "please bring back the vegetable sausage"
+      - "can someone tell me if this gravy is vegan"
+    exclude:
+      - wanting to buy it and it's unavailable (-> stock_availability)
+    examples:
+      - "Can someone tell me if this gravy is #vegan or not? Seems dubious but I'm new to this"
+      - "why does it need a plastic tray and plastic sleeve? #overpackaging"
+      - "Tesco Cafe gone downhill for vegan breakfasts, come on Tesco, bring back the vegetable sausage"
+
+  feedback_praise:
+    description: >
+      Genuine positive feedback or thanks, with no ask attached.
+    include:
+      - "just wanted to say the staff at X were lovely"
+      - "thank you for the donation"
+      - "amazing service from the driver today"
+    exclude:
+      - "thanks for ruining my Sunday — label the underlying problem instead"
+    note: >
+      Sarcasm is a real trap here. "Thanks for ruining Sunday lunch" and
+      "thanks, these were horrible and expensive" are complaints wearing
+      praise's clothes. Annotators agreed to label those by the underlying
+      problem, and this is one of the top failure modes in the report.
+    examples:
+      - "big thanks to the staff at Basildon Mayflower for finding my shopping that I left in the trolley in car park"
+      - "massive thanks to Irene and the team at Tesco Extra Ayr ... they even gave my wife flowers for the wait."
+      - "Yesterday morning my treadmill died. Today my new one was delivered!! Thank you Amazing service!!!"
+
+  other:
+    description: >
+      Off-topic, spam, a joke, a message to the wrong account, or a genuine
+      ambiguity that survives reading the whole thread.
+    include:
+      - "what is this tomfoolery?"
+      - jokes and memes with no ask
+      - messages clearly aimed at another brand
+    examples:
+      - "what is this tomfoolery? 😱"
+      - "I think I've just seen my future"

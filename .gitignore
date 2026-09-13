@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+.env
+
+# editor / agent tooling, not part of the submission
+.claude/
+.claude-flow/
+
+# Full 493MB Kaggle dump stays local. The 13MB Tesco subset it carves out is
+# committed so `make preprocess` needs no download.
+data/raw/*
+!data/raw/.gitkeep
+!data/raw/tesco_tweets.csv
+
+# Regenerable in ~25s from the committed subset.
+data/processed/*
+
+outputs/cache/
+.pytest_cache/
