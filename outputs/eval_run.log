@@ -1,0 +1,29 @@
+golden set: 200 cases
+selected classifier: tfidf_with_context
+  majority               acc 0.130  macroF1 0.021
+  keyword                acc 0.130  macroF1 0.131
+  tfidf_message_only     acc 0.515  macroF1 0.485
+  tfidf_with_context     acc 0.645  macroF1 0.627
+wrote outputs\figures\confusion_matrix.png
+
+running agent over 200 cases...
+165 api calls, 35 cache hits
+wrote outputs\predictions.jsonl
+
+escalation: F1 0.294  precision 0.178  recall 0.857
+  FALSE AUTO-HANDLE RATE 0.143
+
+evidence judged sufficient: 51.5%
+decisions: {'ESCALATE': 169, 'AUTO_HANDLE': 31}
+
+judging with glm-5.3...
+judged 108/186  (186 api calls, 0 cache hits)
+  groundedness     4.64
+  correctness      4.20
+  helpfulness      3.65
+  actionability    3.89
+  tone             4.19
+  overall          4.11
+wrote data\golden\human_audit.csv (50 rows, judge scores withheld)
+
+wrote outputs\metrics.json

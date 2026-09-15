@@ -1,0 +1,1 @@
+{"model": "deepseek-v4-flash", "system": null, "prompt": "Return JSON exactly: {\"ok\": true, \"n\": 3}", "max_tokens": 300, "effort": null, "text": "{\"ok\": true, \"n\": 3}"}

@@ -1,0 +1,20 @@
+labelling 2,000 cases
+labelled 1,987, failed 13
+480 api calls, 0 cache hits
+
+intent distribution:
+  refund_request              33    1.7%
+  delivery_problem           176    8.9%
+  product_quality            388   19.5%
+  payment_billing             93    4.7%
+  stock_availability         253   12.7%
+  online_order_problem       158    8.0%
+  clubcard_loyalty            68    3.4%
+  store_service              272   13.7%
+  product_information        120    6.0%
+  feedback_praise            168    8.5%
+  other                      258   13.0%
+
+confidence < 0.6: 66 (3.3%)
+
+wrote data\processed\pool_labels.jsonl

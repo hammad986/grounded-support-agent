@@ -86,6 +86,45 @@ def extract_cases(conv: dict) -> list[dict]:
     return cases
 
 
+def case_from_message(text: str, history: list[dict] | None = None) -> dict:
+    """Build a case from an ad-hoc message, for the CLI and the demo.
+
+    Goes through the same normalisation as the corpus so what you see in the
+    demo is what the classifier was trained on.
+    """
+    cleaned = normalise(text)
+    turns = []
+    for i, turn in enumerate(history or []):
+        speaker = turn.get("speaker", "customer" if i % 2 == 0 else "agent")
+        turns.append(
+            {
+                "speaker": speaker,
+                "at": turn.get("at", ""),
+                **normalise(turn.get("text", "")),
+            }
+        )
+    turns.append({"speaker": "customer", "at": "", **cleaned})
+    return {
+        "case_id": "adhoc",
+        "conversation_id": "adhoc",
+        "brand": "Tesco",
+        "message": cleaned["text"],
+        "message_raw": cleaned["raw_text"],
+        "context": [
+            {"speaker": t["speaker"], "text": t["text"], "had_url": t["had_url"]}
+            for t in turns
+        ],
+        "gold_reply": "",
+        "gold_reply_raw": "",
+        "had_url": cleaned["had_url"],
+        "turn_index": len(turns) - 1,
+        "is_first_message": len(turns) == 1,
+        "n_prior_customer_turns": sum(
+            1 for t in turns[:-1] if t["speaker"] == "customer"
+        ),
+    }
+
+
 def rejection_reason(
     conv: dict, min_turns: int = 2, max_turns: int = 40
 ) -> str | None:

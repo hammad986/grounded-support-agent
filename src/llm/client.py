@@ -23,6 +23,9 @@ from dotenv import load_dotenv
 CACHE_DIR = Path("outputs/cache")
 DEFAULT_BASE_URL = "https://agentrouter.org"
 DEFAULT_MODEL = "deepseek-v4-flash"
+# Judging runs on a different model family than generation. Same-model judges
+# score their own outputs higher, and swapping families is the cheap fix.
+DEFAULT_JUDGE_MODEL = "glm-5.3"
 
 FENCE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL)
 
@@ -35,14 +38,22 @@ class LLM:
     def __init__(self, model: str | None = None, cache: bool = True):
         load_dotenv()
         key = os.environ.get("ANTHROPIC_API_KEY")
-        if not key:
+        token = os.environ.get("ANTHROPIC_AUTH_TOKEN")
+        if not key and not token:
             raise LLMError(
-                "ANTHROPIC_API_KEY is not set. Copy .env.example to .env and fill it in."
+                "no credentials. Copy .env.example to .env and set "
+                "ANTHROPIC_API_KEY (or ANTHROPIC_AUTH_TOKEN)."
             )
-        self.model = model or os.environ.get("LLM_MODEL", DEFAULT_MODEL)
+
+        # Deliberately not falling back to ANTHROPIC_MODEL: that is the harness
+        # config and here it carries a "[1m]" variant suffix that this token's
+        # routing group has no channel for (503).
+        self.model = model or os.environ.get("LLM_MODEL") or DEFAULT_MODEL
+        # An explicit API key wins; the bearer token is what a router-style
+        # gateway (agentrouter) hands out instead.
+        auth = {"api_key": key} if key else {"auth_token": token}
         self.client = Anthropic(
-            api_key=key,
-            base_url=os.environ.get("ANTHROPIC_BASE_URL", DEFAULT_BASE_URL),
+            base_url=os.environ.get("ANTHROPIC_BASE_URL", DEFAULT_BASE_URL), **auth
         )
         self.cache = cache
         self.calls = 0
@@ -59,16 +70,19 @@ class LLM:
         prompt: str,
         system: str | None = None,
         max_tokens: int = 1024,
-        temperature: float = 0.0,
+        effort: str | None = None,
         retries: int = 3,
         fresh: bool = False,
     ) -> str:
+        # No sampling temperature: the anthropic SDK dropped it, and agentrouter
+        # only honours `output_config.effort`. Run-to-run stability comes from
+        # the disk cache below rather than from decoding settings.
         payload = {
             "model": self.model,
             "system": system,
             "prompt": prompt,
             "max_tokens": max_tokens,
-            "temperature": temperature,
+            "effort": effort,
         }
         path = self._cache_path(payload)
 
@@ -76,16 +90,19 @@ class LLM:
             self.hits += 1
             return json.loads(path.read_text(encoding="utf-8"))["text"]
 
+        kwargs = {
+            "model": self.model,
+            "max_tokens": max_tokens,
+            "system": system or "",
+            "messages": [{"role": "user", "content": prompt}],
+        }
+        if effort:
+            kwargs["output_config"] = {"effort": effort}
+
         last = None
         for attempt in range(retries):
             try:
-                response = self.client.messages.create(
-                    model=self.model,
-                    max_tokens=max_tokens,
-                    temperature=temperature,
-                    system=system or "",
-                    messages=[{"role": "user", "content": prompt}],
-                )
+                response = self.client.messages.create(**kwargs)
                 text = "".join(
                     block.text for block in response.content if block.type == "text"
                 )

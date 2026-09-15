@@ -5,6 +5,11 @@ __pycache__/
 .ipynb_checkpoints/
 .env
 
+# Exploratory notebooks. The corpus analysis they did is written up in
+# reports/eda.md and reports/intent_discovery.md, which are the artefacts that
+# actually get read.
+notebooks/
+
 # editor / agent tooling, not part of the submission
 .claude/
 .claude-flow/
@@ -17,6 +22,12 @@ data/raw/*
 
 # Regenerable in ~25s from the committed subset.
 data/processed/*
+# ... except the LLM-labelled training pool. It is regenerable only by spending
+# ~25 minutes of API calls, and scripts/train.py cannot run without it, so a
+# fresh clone would otherwise be unable to reproduce the results at all.
+!data/processed/pool_labels.jsonl
 
-outputs/cache/
+# outputs/cache/ is deliberately NOT ignored. It is what makes `make evaluate`
+# a few seconds rather than ~45 minutes, and the README's timing claim depends
+# on it. ~6 MB of committed cache buys a reproducible pipeline.
 .pytest_cache/

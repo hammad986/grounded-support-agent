@@ -1,0 +1,75 @@
+# Model and corpus settings. Everything the pipeline needs to be reproducible
+# from a clean clone lives here rather than in code.
+
+seed: 42
+
+data:
+  brand: Tesco
+  # Cases drawn for the LLM-labelled training pool. Bigger is better right up
+  # until it stops changing macro F1.
+  pool_size: 2000
+  # Hand-verified evaluation examples. Assignment asks for 150-250.
+  golden_size: 200
+  # Cases set aside for the judge-vs-human agreement study. Scored blind.
+  human_audit_size: 50
+
+classifier:
+  # Word n-grams catch "cockroach", "refund", "click and collect".
+  word_ngram: [1, 2]
+  word_min_df: 2
+  # Char n-grams survive the typos and abbreviations that dominate tweets
+  # ("dmu", "pls", "tommorow") where word tokens just fall out of vocabulary.
+  char_ngram: [3, 5]
+  char_min_df: 3
+  max_features_word: 60000
+  max_features_char: 80000
+  C: 4.0
+  class_weight: balanced
+  max_iter: 2000
+
+escalation:
+  # Below this the classifier is not trusted and the case goes up.
+  min_intent_confidence: 0.45
+  # Below this there is nothing in the history worth grounding a reply on.
+  min_retrieval_similarity: 0.18
+  # Escalate when this many customer turns in one thread already went nowhere.
+  repeat_contact_threshold: 3
+  # Keywords that force a human regardless of model confidence.
+  high_risk_terms:
+    - allergy
+    - allergic
+    - anaphyla
+    - hospital
+    - solicitor
+    - legal
+    - ombudsman
+    - trading standards
+    - food poisoning
+    - gp
+    - doctor
+    - injury
+    - injured
+    - sharp plastic
+    - broken glass
+    - fraud
+    - unauthorised
+    - unauthorized
+    - data protection
+    - gdpr
+    - bank details
+    - sort code
+    - suicidal
+
+retrieval:
+  top_k: 5
+
+generation:
+  # Reasoning models spend most of the budget thinking before emitting any
+  # text. Under-fund this and you get an empty response, not a short one.
+  max_tokens: 2500
+
+judge:
+  max_tokens: 2500
+  # Left blank, this falls back to $LLM_JUDGE_MODEL. Set it only to pin the
+  # judge for a specific run.
+  model:
