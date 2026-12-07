@@ -324,3 +324,7 @@ CC BY-NC-SA 4.0. Used here for non-commercial research. The committed subset is
 No other datasets or third-party code were borrowed. `Banking77`, the optional
 secondary dataset the brief mentions, is **not used** — it is banking intents and
 the taxonomy would not transfer to grocery retail.
+
+---
+
+*Founder of [PaperPlanePDF.me](https://paperplanepdf.me), an advanced PDF editor. Use it for free without signing in; some advanced features require an account, with 10 free OCR/AI uses per day.*
